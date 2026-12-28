@@ -1,0 +1,25 @@
+{% set index = url_for('act:rss:index') %}
+<form method="post" action="{{ index }}" hx-post="{{ index }}" hx-target="#panel" hx-disabled-elt="find button"
+      class="panel entry fields">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="key" value="{{ editing }}">
+    <label class="wide">RSS or Atom URL
+        <input type="url" name="url" required maxlength="2083" placeholder="https://example.org/feed.xml" value="{{ form.get('url','') }}">
+    </label>
+    <label>Name <input name="name" maxlength="120" placeholder="Feed host by default" value="{{ form.get('name','') }}"></label>
+    <label>Title contains <input name="include" maxlength="300" placeholder="All titles" value="{{ form.get('include','') }}"></label>
+    <label>Date &amp; subtitle filters <input name="filters" maxlength="180" placeholder="date:2026Q1 lang:has:简" value="{{ form.get('filters','') }}"></label>
+    <label>Bangumi subject URL <input name="bgm_url" type="url" maxlength="2083" placeholder="Optional · https://bgm.tv/subject/123" value="{{ form.get('bgm_url','') }}"></label>
+    <div class="bar spread" style="width:100%">
+        <small>Settings apply to new releases. The first check queues all matching items.</small>
+        <div class="bar">
+            {% if editing %}<a class="button" href="{{ index }}" hx-get="{{ index }}" hx-target="#panel">Cancel</a>{% endif %}
+            <button class="primary">{{ "Save changes" if editing else "Add subscription" }}</button>
+        </div>
+    </div>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+</form>
+<p class="good" role="status">{{ message }}</p>
+<div class="panel" hx-get="{{ index }}?list=1" hx-trigger="every 5s">
+    {% include "list.html.jinja" %}
+</div>

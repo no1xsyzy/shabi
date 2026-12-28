@@ -1,0 +1,43 @@
+{% set endpoint = url_for('act:bt:index') ~ '?peers=' ~ selected %}
+<div hx-get="{{ endpoint }}" hx-trigger="every 5s [this.offsetWidth>0]"
+     hx-target="#peer-report" hx-sync="#peer-report:drop">
+    <p style="margin:.5rem 0"><strong>{{ entries[selected].title }}</strong></p>
+    <form class="bar spread" style="margin:.5rem 0" method="post" action="{{ endpoint }}"
+          hx-post="{{ endpoint }}" hx-sync="#peer-report:replace" hx-disabled-elt="find button"
+          hx-confirm="Read and verify every local piece of this torrent? This can take several minutes.">
+        <input type="hidden" name="token" value="{{ token }}">
+        <input type="hidden" name="action" value="recheck">
+        <span>{{ entries[selected].phase }} · {{ "%.1f"|format(entries[selected].progress * 100) }}%</span>
+        {% if not entries[selected].paused %}<button>Force recheck</button>{% else %}<small>Resume to verify files.</small>{% endif %}
+    </form>
+    <h2>Connected peers</h2>
+    <p class="note">Uploads are cumulative for this torrent by IP or IPv6 /{{ guard.policy.ipv6_prefix }}. Refreshes every 5 seconds.</p>
+    {% if message %}<p role="status" class="good">{{ message }}</p>{% endif %}
+    {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+    <div class="panel">
+    {% for peer in peers|sort(attribute="uploaded", reverse=true) %}
+        <div class="entry">
+            <div class="bar spread">
+                <strong>{{ "[" ~ peer.address ~ "]" if ":" in peer.address else peer.address }}:{{ peer.port }}</strong>
+                <span dir="auto">{{ peer.client }}</span>
+            </div>
+            <div class="bar note">
+                <span>Reported {{ "%.1f"|format(peer.progress * 100) }}%</span>
+                <span>↑ {{ peer.rate|filesizeformat(true) }}/s</span>
+                <span>↓ {{ peer.down_rate|filesizeformat(true) }}/s</span>
+                {% if peer.warning %}<span class="badge warn">{{ peer.warning }} · checking</span>{% endif %}
+            </div>
+            <form class="bar spread" style="margin-top:.5rem" method="post" action="{{ endpoint }}"
+                  hx-post="{{ endpoint }}" hx-sync="#peer-report:replace"
+                  hx-confirm="Ban {{ peer.address }} on all torrents for {{ '%g'|format(guard.policy.ban_seconds / 3600) }} hours?">
+                <input type="hidden" name="token" value="{{ token }}">
+                <input type="hidden" name="address" value="{{ peer.address }}">
+                <small>Sent {{ peer.uploaded|filesizeformat(true) }} · Received {{ peer.downloaded|filesizeformat(true) }}</small>
+                <button class="remove">Ban IP</button>
+            </form>
+        </div>
+    {% else %}
+        <p class="entry note">No connected peers.</p>
+    {% endfor %}
+    </div>
+</div>

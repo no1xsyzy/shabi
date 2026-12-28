@@ -1,0 +1,15 @@
+[project]
+name = "shabi-download-kikoero"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
+description = "Placeholder download actor plugin for Shabi"
+requires-python = ">=3.12"
+dependencies = ["shabi-core"]
+
+[tool.uv.sources]
+shabi-core = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.8.0,<0.9.0"]
+build-backend = "uv_build"

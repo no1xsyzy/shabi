@@ -1,0 +1,108 @@
+{% extends "act_base.html.jinja" %}
+{% block head %}
+<style>
+    {% include "library.css.jinja" %}
+    #storage { font-variant-numeric: tabular-nums; }
+    section { margin-top: 1rem; border: 1px solid var(--line); border-radius: .6rem; overflow: hidden; }
+    .volume, .caption, .legend, summary, .edition { display: flex; align-items: center; gap: .75rem; }
+    .volume { background: #f4f7fa; padding: .8rem 1rem; border-bottom: 1px solid var(--line); }
+    .volume svg { color: var(--muted); flex: none; }
+    .volume span { text-align: right; margin-left: auto; }
+    small, .meta, .caption, .count, .empty { color: #586576; }
+    .caption { justify-content: space-between; flex-wrap: wrap; gap: .35rem; padding: .8rem 1rem .5rem; }
+    .root { overflow-wrap: anywhere; }
+    .capacity { display: flex; margin: 0 1rem; height: .65rem; border-radius: .3rem; overflow: hidden; }
+    .capacity span { background: var(--tone); }
+    .legend { flex-wrap: wrap; gap: .4rem 1rem; font-size: .8rem; padding: .75rem 1rem 1rem; }
+    .legend span { display: flex; gap: .35rem; align-items: center; }
+    .legend i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--tone); }
+    .legend b { font-weight: 500; color: #586576; }
+    .tools { margin: 1.4rem 0 .75rem; }
+    .tools .count { margin-right: auto; }
+    .groups { margin: 0; }
+    details + details, .edition { border-top: 1px solid var(--line); }
+    summary { list-style: none; padding: .7rem 1rem; cursor: pointer; }
+    summary::-webkit-details-marker { display: none; }
+    summary:after { content: ""; width: .42rem; height: .42rem; border: solid var(--muted);
+        border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); margin-right: .2rem; flex: none; }
+    details[open] summary:after { transform: rotate(45deg); }
+    summary:hover, details[open] summary { background: #f4f7fa; }
+    .cover { flex: none; width: 4.6rem; height: 2.9rem; border-radius: .3rem; overflow: hidden;
+        position: relative; display: grid; place-items: center; background: #eaf1f8; color: #547293; }
+    .cover img { width: 100%; height: 100%; object-fit: cover; object-position: center 32%; position: absolute; }
+    .title { min-width: 0; flex: 1; }
+    .title strong { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+    .meta { display: block; font-size: .8rem; }
+    .amount { white-space: nowrap; font-weight: 600; }
+    .edition { padding: .6rem 2.5rem .6rem 1rem; }
+    .edition div { overflow-wrap: anywhere; }
+    .edition small { display: block; color: var(--accent); }
+    .edition span { margin-left: auto; white-space: nowrap; color: #586576; }
+    .empty { padding: 1rem; text-align: center; }
+    @media(max-width: 480px) {
+        .cover { width: 2.25rem; }
+        summary, .volume { gap: .5rem; padding-inline: .7rem; }
+        .tools { gap: .5rem; }
+        .tools h2 { font-size: .9rem; }
+    }
+</style>
+{% endblock %}
+{% block body %}
+<main id="storage" lang="en">
+    <h1>Storage</h1>
+    <section aria-label="Media library">
+    <div class="volume">
+        <svg width="23" height="20" viewBox="0 0 24 20" fill="currentColor" aria-hidden="true"><path d="M5 2h14l4 9H1zM1 12h22v6H1z"/><path stroke="#f4f7fa" stroke-width="2" d="M4 15h2m2 0h2"/></svg>
+        <strong>Media library</strong>
+        <span>Free on disk &nbsp; {{ space.free|filesizeformat(true) }} / {{ space.total|filesizeformat(true) }}</span>
+    </div>
+    <div class="caption"><span class="root">{{ space.label }}</span>
+        <span title="Logical size {{ space.logical|filesizeformat(true) }} · {{ space.files }} files">Media on disk &nbsp; {{ space.media|filesizeformat(true) }}</span>
+    </div>
+    <div class="capacity" role="img" aria-label="Disk capacity {{ space.total|filesizeformat(true) }}">
+        {% for label, amount, color in segments %}
+        <span style="--tone:{{ color }};{% if amount %}min-width:2px;{% endif %}width:{{ 100 * amount / space.total if space.total else 0 }}%" title="{{ label }} · {{ amount|filesizeformat(true) }}"></span>
+        {% endfor %}
+    </div>
+    <div class="legend">
+        {% for label, amount, color in segments if label != "Unassigned" or amount %}
+        <span><i style="--tone:{{ color }}"></i>{{ label }} <b>{{ amount|filesizeformat(true) }}</b></span>
+        {% endfor %}
+    </div>
+    </section>
+    <form class="tools" method="get" hx-get="{{ url_for('act:storage:index') }}" hx-trigger="change, submit, every 30s [!this.parentElement.querySelector('details[open]')]"
+          hx-target="#storage" hx-select="#storage" hx-swap="outerHTML" hx-sync="this:replace">
+        <h2>Release groups</h2><span class="count">{{ groups|length }}</span>
+        <select name="sort" aria-label="Sort release groups">
+            {% for value, label in [("size","Size ↓"),("title","Name A–Z"),("count","Releases ↓")] %}
+            <option value="{{ value }}" {{ "selected" if sort == value }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button name="refresh" value="1">Refresh</button>
+    </form>
+    <section class="groups" aria-label="Release groups">
+    {% for group in groups %}
+    <details>
+        <summary>
+            <span class="cover">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 6h18v14H3zM6 3h12"/><path d="M10 10l5 3-5 3z" fill="currentColor"/></svg>
+                {% if group.cover %}<img loading="lazy" referrerpolicy="no-referrer" alt="" src="{{ group.cover }}">{% endif %}
+            </span>
+            <span class="title"><strong title="{{ group.group.title }}">{{ group.group.title }}</strong>
+                <span class="meta">{{ group.items|length }} release{{ '' if group.items|length == 1 else 's' }} · {{ group.ready }} available{% if group.ready < group.items|length %} · {{ group.items|length - group.ready }} pending{% endif %}</span>
+            </span>
+            <span class="amount">{{ group.size|filesizeformat(true) }}</span>
+        </summary>
+        {% for item, size in group.items %}
+        <div class="edition">
+            <div><small>{% if item.episode %}{{ item.episode.kind }} {{ "%02g"|format(item.episode.number) }}{% if item.episode.revision > 1 %} v{{ item.episode.revision }}{% endif %} · {% endif %}{{ "Available" if item.media else "%.1f%%"|format(item.progress * 100) }}</small>{{ item.title }}</div>
+            <span>{{ size|filesizeformat(true) }}</span>
+        </div>
+        {% endfor %}
+    </details>
+    {% else %}
+    <p class="empty">No release groups in storage yet.</p>
+    {% endfor %}
+    </section>
+</main>
+{% endblock %}

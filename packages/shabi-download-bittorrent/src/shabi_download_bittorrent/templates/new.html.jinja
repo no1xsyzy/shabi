@@ -1,0 +1,16 @@
+<form class="fields" style="margin-top:1rem" method="post" action="{{ url_for('act:bt:index') }}"
+      hx-post="{{ url_for('act:bt:index') }}" hx-target="#new-form" hx-disabled-elt="find button">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="action" value="new">
+    <label class="wide">Magnet link or torrent URL
+        <input name="source" required maxlength="12000" placeholder="magnet:?xt=… or https://…/file.torrent" value="{{ task_form.get('source','') }}">
+    </label>
+    <label>Title <input name="title" maxlength="1000" placeholder="Optional" value="{{ task_form.get('title','') }}"></label>
+    <label>Bangumi subject URL <input name="bgm_url" type="url" placeholder="Optional · https://bgm.tv/subject/123" value="{{ task_form.get('bgm_url','') }}"></label>
+    <div class="bar spread" style="width:100%">
+        <small>One transfer only. Uses the current seeding limits.</small>
+        <button class="primary">Add transfer</button>
+    </div>
+    {% if task_error %}<p class="error" role="alert">{{ task_error }}</p>{% endif %}
+    {% if task_message %}<p class="good" role="status">{{ task_message }}</p>{% endif %}
+</form>

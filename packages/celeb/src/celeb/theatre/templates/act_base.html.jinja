@@ -1,0 +1,19 @@
+{#- Act 页的公共骨架：只提供
+<head> 与 body 外壳。具体 Act 扩展本模板，在自己的模板里
+    写控制条、时间线或静态内容；通用骨架不认识任何 Act 的业务对象。 -#}
+    <!DOCTYPE html>
+    <html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ title }}</title>
+        <link rel="icon" type="image/png" href="{{ url_for('favicon') }}">
+        <link rel="stylesheet" href="{{ url_for('root_static', path='style.css') }}">
+        <script src="{{ url_for('root_static', path='htmx.min.js') }}"></script>
+        {% block head %}{% endblock %}
+    </head>
+    <body class="act">
+
+    {% block body %}{% endblock %}
+    </body>
+    </html>

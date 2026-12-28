@@ -1,0 +1,16 @@
+AGENTS.local.md
+.codex/
+.idea/
+.ruff_cache/
+.uv-cache/
+.venv
+.venv-*/
+.shabi
+*.local.toml
+*.override.toml
+.env
+.env.*
+!.env.example
+/dist/
+/tmp/
+__pycache__

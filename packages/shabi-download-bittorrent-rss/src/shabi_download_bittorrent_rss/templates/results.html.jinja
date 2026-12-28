@@ -1,0 +1,106 @@
+{% set endpoint = url_for('act:search:results',site=site) %}
+{% set target = '#source-' ~ site %}
+{% set action = url_for('act:search:action') %}
+{% macro again(label,changes) %}
+<button hx-get="{{ endpoint }}?{{ encode(dict(params, **changes)) }}" hx-target="{{ target }}" hx-sync="{{ target }}:replace">{{ label }}</button>
+{% endmacro %}
+{% macro hidden(action) %}
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="site" value="{{ site }}">
+    <input type="hidden" name="action" value="{{ action }}">
+{% endmacro %}
+<div class="heading bar spread">
+    <div class="bar"><h2>{{ sites[site] }}</h2><span class="badge">{{ matches|length }}</span>
+        {% if fallback %}<small>RSS preview</small>{% endif %}
+    </div>
+    <a href="{{ feed.url }}" target="_blank" rel="noreferrer">Source RSS ↗</a>
+</div>
+<div class="entry">
+    <div class="note">{{ query }}{% if feed.include %} · “{{ feed.include }}”{% endif %}{% if feed.filters %} · {{ feed.filters }}{% endif %}</div>
+    {% if site == "dmhy" and (selected or options.team_id or options.user_id or options.sort_id) %}
+    <details class="actions" {{ "open" if selected }}>
+        <summary>Team, uploader &amp; category</summary>
+        <form hx-get="{{ endpoint }}" hx-target="{{ target }}" hx-sync="{{ target }}:replace" class="result-tools">
+            <input type="hidden" name="q" value="{{ q }}">
+            <input type="hidden" name="filters" value="{{ feed.filters }}">
+            <input type="hidden" name="include" value="{{ feed.include }}">
+            {% for key,label in facets.items() %}
+            <label>{{ label }}
+                <select name="{{ key }}">
+                    <option value="">All</option>
+                    {% if key in selected and selected[key] not in options[key] %}<option selected value="{{ selected[key] }}">#{{ selected[key] }}</option>{% endif %}
+                    {% for ident,text in options[key].items() %}<option value="{{ ident }}" {{ 'selected' if selected.get(key)==ident }}>{{ text }}</option>{% endfor %}
+                </select>
+            </label>
+            {% endfor %}
+            <button>Apply</button>
+        </form>
+    </details>
+    {% endif %}
+    {% if tags or feed.include %}
+    <details class="actions">
+        <summary>Title tags{% if feed.include %} · {{ feed.include }}{% endif %}</summary>
+        <div class="tags">
+            {% if feed.include %}{{ again("Clear",{"include":"","page":1}) }}{% endif %}
+            {% for tag in tags %}{{ again(tag,{"include":tag,"page":1}) }}{% endfor %}
+        </div>
+    </details>
+    {% endif %}
+    {% if not error %}
+    <details class="actions">
+        <summary>Subscribe to this search</summary>
+        <form method="post" hx-post="{{ action }}" hx-target="find .response" hx-include="#subjects" hx-disabled-elt="find button">
+            {{ hidden("subscribe") }}
+            <input type="hidden" name="query" value="{{ query }}">
+            <input type="hidden" name="filters" value="{{ feed.filters }}">
+            <input type="hidden" name="include" value="{{ feed.include }}">
+            <div class="fields">
+                <label>Subscription name <input name="name" value="{{ (query ~ ' · ' ~ sites[site])[:120] }}" maxlength="120"></label>
+                <button class="primary">Add subscription</button>
+            </div>
+            <small>The first check downloads every matching RSS item, including matches outside this preview.</small>
+            <div class="response"></div>
+        </form>
+    </details>
+    {% endif %}
+</div>
+{% macro row(item) %}
+<article class="result entry">
+    <div>
+        <strong>{% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noreferrer">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</strong>
+        <small>
+            {% if item.published %}{{ local_time(item.published).strftime("%Y-%m-%d %H:%M") }}{% endif %}
+            {% for field in [item.size,item.category,item.team,item.author] if field %} · {{ field }}{% endfor %}
+            {% if item.seeders %} · {{ item.seeders }} seeds{% endif %}
+            {% if item.source.startswith("magnet:?") %} · <a href="{{ item.source }}">Magnet</a>{% endif %}
+        </small>
+    </div>
+    <form method="post" hx-post="{{ action }}" hx-include="#subjects" hx-target="find .response" hx-disabled-elt="find button">
+        {{ hidden("download") }}
+        <input type="hidden" name="title" value="{{ item.title }}">
+        <input type="hidden" name="source" value="{{ item.source }}">
+        <button>Download</button>
+        <div class="response"></div>
+    </form>
+</article>
+{% endmacro %}
+{% if error %}
+<div class="entry bar"><span class="error" role="alert">{{ error }}</span>{{ again("Retry",{}) }}</div>
+{% elif matches %}
+    {% for item in matches[:5] %}{{ row(item) }}{% endfor %}
+    {% if matches|length > 5 %}
+    <details>
+        <summary class="entry">Show {{ matches|length - 5 }} more</summary>
+        {% for item in matches[5:] %}{{ row(item) }}{% endfor %}
+    </details>
+    {% endif %}
+{% else %}
+<p class="entry note">No matching releases on this page.</p>
+{% endif %}
+{% if site == "dmhy" and (page > 1 or has_more) %}
+<div class="bar entry">
+    {% if page>1 %}{{ again("Previous",{"page":page-1}) }}{% endif %}
+    <small>Page {{ page }}</small>
+    {% if has_more %}{{ again("Next",{"page":page+1}) }}{% endif %}
+</div>
+{% endif %}

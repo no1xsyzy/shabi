@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('favicon') }}">
+  <link rel="stylesheet" href="{{ url_for('root_static', path='style.css') }}">
+  <script src="{{ url_for('root_static', path='htmx.min.js') }}"></script>
+<script>
+  // 导航只切可见性，不发请求：所有 Act iframe 常驻，各自的连接常开。
+  function showAct(name) {
+    for (const el of document.querySelectorAll('.nav-item')) el.classList.toggle('active', el.dataset.page === name);
+    for (const fr of document.querySelectorAll('iframe.act-frame')) {
+      const on = fr.dataset.page === name;
+      fr.classList.toggle('active', on);
+      // lazy：Act 首次被打开时才载入 iframe（src 初始为空），之后保持常驻
+      if (on && !fr.getAttribute('src')) fr.setAttribute('src', fr.dataset.src);
+    }
+  }
+</script>
+</head>
+<body class="shell">
+<header class="shell-bar">
+  <h1>{{ title }}</h1>
+  <nav class="nav" id="nav">
+    {% for p in pages -%}
+    <a href="{{ p.url }}" class="nav-item{% if p.name == active %} active{% endif %}"
+       data-page="{{ p.name }}" hx-on:click="showAct(this.dataset.page); event.preventDefault();">{{ p.title }}</a>
+    {% endfor -%}
+  </nav>
+</header>
+<main class="frame-host">
+  {% for p in pages -%}
+  <iframe class="act-frame{% if p.name == active %} active{% endif %}"
+          data-page="{{ p.name }}"
+          {% if keep_alive %}src="{{ p.url }}" {% else %}data-src="{{ p.url }}" data-lazy="1" {% endif %}
+          title="{{ p.title }}"></iframe>
+  {% endfor -%}
+</main>
+</body>
+</html>

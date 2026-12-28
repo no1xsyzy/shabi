@@ -1,0 +1,193 @@
+/* Drama 宿主的通用样式：外壳、Act iframe 与文档骨架。
+   具体 Act 的样式由该 Act 自己挂载，不从全局目录加载。 */
+:root {
+    --ink: #1c1c1c;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --accent: #0f6ab4;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    height: 100%;
+}
+
+body {
+    font: 14px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+}
+
+/* ---------- 外壳（Auditorium 导航） ---------- */
+body.shell {
+    display: flex;
+    flex-direction: column;
+}
+
+.shell-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: .5rem .75rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+}
+
+.shell-bar h1 {
+    font-size: 1rem;
+    margin: 0;
+}
+
+.nav {
+    display: flex;
+    gap: .25rem;
+}
+
+.nav-item {
+    padding: .3rem .7rem;
+    border-radius: .4rem;
+    color: var(--muted);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.nav-item:hover {
+    background: #f1f5f9;
+}
+
+.nav-item.active {
+    background: var(--accent);
+    color: #fff;
+}
+
+.frame-host {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+
+/* Act 常驻：iframe 叠在一起，只有 active 的那个可见 */
+.act-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: none;
+    background: var(--surface);
+}
+
+.act-frame.active {
+    display: block;
+}
+
+/* ---------- Act ---------- */
+body.act {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+}
+
+.act-bar {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    flex-wrap: wrap;
+    padding: .4rem .75rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.act-title {
+    font-weight: 600;
+}
+
+.hint {
+    color: var(--muted);
+    margin-left: auto;
+}
+
+.badge {
+    display: inline-block;
+    padding: .05rem .45rem;
+    border-radius: 1rem;
+    background: #f1f5f9;
+    font-size: .8rem;
+}
+
+.badge.ok {
+    background: #dcfce7;
+}
+
+.badge.bad {
+    background: #fee2e2;
+}
+
+.badge.warn {
+    background: #fef3c7;
+}
+
+.badge.info {
+    background: #dbeafe;
+}
+
+button {
+    font: inherit;
+    padding: .15rem .5rem;
+}
+
+code {
+    background: #f1f5f9;
+    padding: 0 .2rem;
+}
+
+/* Shared layout for server-rendered forms and their live results. */
+.nav { overflow-x: auto; min-width: 0; }
+.nav-item { white-space: nowrap; }
+.workspace {
+    --success: #067653;
+    --danger: #ad2424;
+    --secondary: #536274;
+    --radius: .5rem;
+    width: min(100%, 64rem);
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 3rem;
+    font-variant-numeric: tabular-nums;
+}
+.workspace h1, .workspace h2, .workspace p { margin: 0; overflow-wrap: anywhere; }
+.workspace h1 { font-size: 1.5rem; }
+.workspace h2 { font-size: 1rem; }
+.workspace small, .workspace .note { color: var(--secondary); }
+.workspace .good { color: var(--success); }
+.workspace .error, .workspace .remove { color: var(--danger); }
+.workspace .bar { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.workspace .spread { justify-content: space-between; }
+.workspace .panel { border: 1px solid var(--line); border-radius: var(--radius); margin-top: 1rem; }
+.workspace .entry { padding: 1rem; overflow-wrap: anywhere; min-width: 0; }
+.workspace .entry + .entry { border-top: 1px solid var(--line); }
+.workspace .fields { display: flex; align-items: end; flex-wrap: wrap; gap: 1rem; }
+.workspace label { display: grid; gap: .25rem; flex: 1 1 12rem; min-width: 0; font-weight: 600; }
+.workspace label.wide { flex-basis: 100%; }
+.workspace :is(input, select, button, .button) {
+    font: inherit; font-weight: 400; border: 1px solid #c4ced9; padding: .5rem .75rem;
+    background: var(--surface); border-radius: var(--radius); min-width: 0;
+    color: inherit; min-height: 2.5rem; text-decoration: none;
+}
+.workspace input { width: 100%; }
+.workspace :is(button, .button) { cursor: pointer; font-weight: 500; }
+.workspace .primary { color: white; background: var(--accent); border-color: var(--accent); }
+.workspace :is(button, .button):hover { box-shadow: 0 0 0 1px var(--accent); }
+.workspace :is(button, .button):active { filter: brightness(.92); }
+.workspace :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.workspace button:disabled { opacity: .55; cursor: wait; }
+.workspace progress { accent-color: var(--accent); vertical-align: middle; max-width: 100%; }
+.workspace [role=status]:not(:empty) { margin-top: .75rem; }
+@media (max-width: 38rem) {
+    .workspace { padding: 1rem; }
+    .workspace :is(button, .button, input) { min-height: 2.75rem; }
+}

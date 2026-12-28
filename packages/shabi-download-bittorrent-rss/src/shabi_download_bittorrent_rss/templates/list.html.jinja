@@ -1,0 +1,30 @@
+{% set index = url_for('act:rss:index') %}
+{% for feed in feeds %}
+<article class="entry bar spread">
+    <div style="min-width:0">
+        <h2>{{ feed.name or feed.url.host }}{% if feed.stale(now) %} <span class="badge warn">No updates for over 10 days</span>{% endif %}</h2>
+        <div class="note">{{ feed.url.host }} · {{ feed.include or "All titles" }}{% if feed.filters %} · {{ feed.filters }}{% endif %}
+        {% if feed.bgm_url %} · <a href="{{ feed.bgm_url }}" target="_blank" rel="noreferrer">{{ feed.bgm_url }}</a>{% endif %}
+        </div>
+        <small role="status">{{ statuses.get(feed.key, "Waiting for first check") }} · {% if feed.latest %}Last update {{ local_time(feed.latest).strftime("%Y-%m-%d %H:%M") }}{% else %}No dated matches yet{% endif %}</small>
+    </div>
+    <div class="bar">
+        <form method="post" action="{{ index }}" hx-post="{{ index }}" hx-target="#panel">
+            <input type="hidden" name="token" value="{{ token }}">
+            <input type="hidden" name="key" value="{{ feed.key }}">
+            <input type="hidden" name="action" value="check">
+            <button>Check now</button>
+        </form>
+        <a class="button" href="{{ index }}?edit={{ feed.key }}" hx-get="{{ index }}?edit={{ feed.key }}" hx-target="#panel">Edit</a>
+        <form method="post" action="{{ index }}" hx-post="{{ index }}" hx-target="#panel"
+              hx-confirm="Delete this subscription? Current downloads and files will be kept.">
+            <input type="hidden" name="token" value="{{ token }}">
+            <input type="hidden" name="key" value="{{ feed.key }}">
+            <input type="hidden" name="action" value="delete">
+            <button class="remove">Delete</button>
+        </form>
+    </div>
+</article>
+{% else %}
+<p class="entry note">No subscriptions yet. Add a feed above to start downloading.</p>
+{% endfor %}

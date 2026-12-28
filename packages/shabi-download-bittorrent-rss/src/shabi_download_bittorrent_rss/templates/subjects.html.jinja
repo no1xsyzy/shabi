@@ -1,0 +1,23 @@
+<form class="entry bar" hx-get="{{ url_for('act:search:subjects') }}" hx-target="#subjects" hx-sync="#subjects:replace">
+    <input style="flex:1" type="search" name="q" aria-label="Bangumi keywords" required value="{{ q }}" maxlength="200">
+    <button>Find</button>
+</form>
+{% if error %}<p class="error entry" role="alert">{{ error }}</p>{% elif not subjects %}<p class="entry note">No matching subjects.</p>{% endif %}
+<div id="matches">
+    <label class="subject"><input type="radio" name="bgm_url" checked value="">No subject</label>
+    {% for item in subjects %}
+    <label class="subject">
+        <input type="radio" name="bgm_url" value="https://bgm.tv/subject/{{ item.id }}">
+        {% set image = (item.images or {}).get('small','') %}
+        {% if image.startswith('https://lain.bgm.tv/') %}<img loading="lazy" referrerpolicy="no-referrer" src="{{ image }}" alt="">{% endif %}
+        <span>{{ item.name_cn or item.name }}
+            {% if item.name_cn and item.name_cn!=item.name %}<small>{{ item.name }}</small>{% endif %}
+            <small>{{ item.date or '' }} <a target="_blank" rel="noreferrer" href="https://bgm.tv/subject/{{ item.id }}">#{{ item.id }} ↗</a></small>
+        </span>
+    </label>
+    {% endfor %}
+</div>
+<details class="entry">
+    <summary>Override with URL</summary>
+    <input aria-label="Manual subject URL" type="url" name="subject" placeholder="https://bgm.tv/subject/…" maxlength="200">
+</details>

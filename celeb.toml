@@ -1,0 +1,69 @@
+# Configure feeds in the Subscriptions tab. The first transfer loads PBH-BTN.
+name = "Shabi"
+icon_resource = { package = "shabi_core", path = "branding/icon.png" }
+tray = false
+hosting = { id = "web", bind_host = "127.0.0.1", bind_port = 8765 }
+
+[actors.library]
+cls = "shabi_storage_filesystem.library:Library"
+hosting = "web"
+show_storage = true
+[actors.library.storage]
+cls = "shabi_storage_filesystem:FilesystemStorage"
+id = "catalogue"
+root = ".shabi"
+
+# Preserve existing state locations and subscription ownership.
+[actors.library.storage.state_aliases]
+"rss.subscriptions" = "subscriptions.json"
+"bt.transfers" = "transfers.json"
+"bt.peers" = "transfers.peers.json"
+"bt.rules" = "btn-rules.txt"
+"bt.resume" = "resume/{id}.fastresume"
+
+[actors.rss]
+cls = "shabi_download_bittorrent_rss:BittorrentRssDownloader"
+hosting = "web"
+storage = "catalogue"
+interval = 900
+check_seconds = 5
+show_search = true
+
+[actors.rss.downloader]
+scraper = "bgm"
+cls = "shabi_download_bittorrent:BittorrentDownloader"
+hosting = "web"
+storage = "catalogue"
+checkpoint_seconds = 300
+start_on_demand = true
+
+[actors.rss.downloader.peer_policy]
+minimum_size = 50000000
+maximum_gap = 0.10
+maximum_rewind = 0.07
+grace_seconds = 30
+excessive_ratio = 1.5
+ipv6_prefix = 64
+ban_seconds = 86400
+retention_seconds = 1209600
+
+[actors.rss.scraper]
+id = "bgm"
+cls = "shabi_scrape_bgm:BgmScraper"
+user_agent = "shabi/shabi-scrape-bgm/0.1 (local media library)"
+# Optional Bangumi token from the environment or .env file.
+# token = { env = "SHABI_BGM_TOKEN" }
+only_hinted = true
+# For ambiguous TV relations only, map Bangumi subject IDs to season numbers.
+# season_overrides = { "418229" = 2 }
+
+[actors.jellyfin]
+cls = "shabi_provide_jellyfin:JellyfinProvider"
+storage = "catalogue"
+hosting = "web"
+# Set a password before enabling LAN access in celeb.override.toml.
+bind_host = "127.0.0.1"
+bind_port = 8096
+discovery_port = 7359
+friendly_name = "Shabi"
+username = "Shabi"

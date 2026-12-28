@@ -1,0 +1,26 @@
+{% if error %}
+    <p role="alert" class="error">{{ error }}</p>
+{% elif sources %}
+<div class="compare compact">
+    <aside class="panel">
+        <h2 class="heading">Bangumi</h2>
+        <div id="subjects" hx-get="{{ url_for('act:search:subjects') }}?{{ encode({'q':query}) }}" hx-trigger="load">
+            <p class="entry note">Looking up subjects…</p>
+        </div>
+    </aside>
+    <div>
+        {% for site,args in sources.items() %}
+        <section class="panel" id="source-{{ site }}" hx-get="{{ url_for('act:search:results', site=site) }}?{{ args }}" hx-trigger="load" hx-sync="this:replace">
+            <h2 class="heading">{{ sites[site] }}</h2>
+            <p class="entry note">Searching…</p>
+        </section>
+        {% endfor %}
+    </div>
+</div>
+{% else %}
+<div class="panel entry">
+    <h2>Find a release</h2>
+    <p class="note">Search DMHY, bangumi.moe and Nyaa together. Download one result or subscribe to matches from a single source.</p>
+    <p class="note">Use Filters to narrow the list by quality, date or subtitle language. DMHY also supports team, uploader and category filters.</p>
+</div>
+{% endif %}

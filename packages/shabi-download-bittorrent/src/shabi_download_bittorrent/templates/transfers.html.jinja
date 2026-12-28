@@ -1,0 +1,100 @@
+{% extends "act_base.html.jinja" %}
+{% block head %}
+<style>
+    .workspace.console { width: 100%; padding: 0 16px 1rem; font-variant-numeric: tabular-nums; }
+    .toolbar, .identity, .summary-line, .state, .completion { display:flex; align-items:center; }
+    .toolbar { height:50px; gap:8px; border-bottom:1px solid var(--line); }
+    .toolbar h1 { font-size:18px; letter-spacing:-.4px; margin-right:auto; }
+    .console .toolbar button, .console button.close { padding:4px 10px; min-height:28px; font-size:12px; border-radius:4px; }
+    .summary-line { height:34px; font-size:12px; gap:14px; color:var(--secondary); }
+    .summary-line strong { color:var(--ink); }
+    .rule-state { margin-left:auto; }
+    .metrics { display:grid; grid-template-columns: minmax(0,1fr) 72px 105px 98px 104px 104px 66px;
+        align-items:center; text-align:right; color:#465971; font-size:12px; line-height:18px; white-space:nowrap; }
+    .metrics > :first-child { text-align:left; }
+    .headings { height:26px; padding:0 9px; background:#f1f5f9; border-block:1px solid #dae2eb;
+        position:sticky; top:0; font-weight:600; font-size:11px; color:#526579; }
+    .transfer { height:clamp(50px, calc(7.5dvh - 8.25px), 64px); display:grid; grid-template-columns:minmax(0,1fr); align-content:center;
+        gap:3px; padding:0 9px; border-bottom:1px solid var(--line); }
+    .transfer:hover { background:#f5f9fd; }
+    .identity { gap:10px; }
+    .identity h2 { flex:1; min-width:0; font-size:13px; line-height:19px; font-weight:600; }
+    .workspace button.transfer-name { display:block; max-width:100%; padding:0; min-height:0; background:none; border:0;
+        font:inherit; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .workspace button.transfer-name:hover { color:var(--accent); box-shadow:none; text-decoration:underline; }
+    .state { flex:none; gap:5px; color:#56667b; font-size:11px; font-weight:600; }
+    .state { width:94px; overflow:hidden; white-space:nowrap; }
+    .state svg { flex:none; }
+    .state span { overflow:hidden; text-overflow:ellipsis; }
+    .state.metadata { color:#7145ae; }
+    .state.downloading { color:var(--accent); }
+    .state.seeding, .sending { color:#087353; }
+    .state.completed { color:#465971; }
+    .state.paused { color:#976309; }
+    .state.failed { color:var(--danger); }
+    .console .toggle { display:flex; gap:4px; align-items:center; justify-content:center;
+        padding:1px 6px; min-height:20px; min-width:64px; font-size:11px; border-radius:4px; color:var(--accent); }
+    .metrics .limited { text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1.5px; }
+    .completion { gap:8px; min-width:0; }
+    .completion progress { min-width:0; flex:1; width:0; height:6px; }
+    .stopped progress { accent-color:#94a3b8; }
+    .workspace .peer-link { border:0; padding:0; min-height:auto; text-align:right; color:var(--accent); background:transparent; }
+    .console [popover] { width:min(42rem,94vw); max-height:80dvh; border:1px solid var(--line); border-radius:.5rem; padding:1rem; }
+    .console [popover]::backdrop { background:rgb(15 23 42 / 28%); }
+    #peer-view .bar { gap:.5rem 1rem; }
+    #peer-report.htmx-request { visibility:hidden; }
+    @media (max-width: 780px) {
+        .total-rate { display:none; }
+        .workspace.console { padding-inline:10px; }
+        .metrics { grid-template-columns:minmax(0,1fr) 52px 81px 75px 84px 84px 54px; font-size:11.5px; }
+    }
+    @media (max-width: 430px) { .toolbar { height:auto; flex-wrap:wrap; padding-block:8px; } .toolbar h1 { width:100%; } }
+    @media (max-width: 570px) {
+        .summary-line { gap:8px; font-size:11px; }
+        .metrics { grid-template-columns:minmax(0,1fr) 47px 68px 79px 50px; font-size:11px; }
+        .metrics > :nth-child(3), .metrics > :nth-child(5), .completion progress { display:none; }
+        .console .toolbar button { padding-inline:6px; }
+        .identity h2 { font-size:12px; }
+        .rule-state { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    }
+</style>
+{% endblock %}
+{% block body %}
+<main class="workspace console" lang="en">
+    <header class="toolbar">
+        <h1>BitTorrent</h1>
+        <button class="primary" popovertarget="new-transfer">New task</button>
+        <button popovertarget="ban-view" hx-get="{{ url_for('act:bt:index') }}?bans=1" hx-target="#ban-report">Ban history</button>
+        <button popovertarget="settings">Seeding limits</button>
+    </header>
+    <section id="new-transfer" popover aria-label="New task">
+        <div class="bar spread"><h2>New task</h2>
+            <button class="close" popovertarget="new-transfer" popovertargetaction="hide">Close</button>
+        </div>
+        <div id="new-form">{% include "new.html.jinja" %}</div>
+    </section>
+    <section id="settings" popover aria-label="Seeding limits">
+        <div class="bar spread"><h2>Seeding limits</h2>
+            <button class="close" popovertarget="settings" popovertargetaction="hide">Close</button>
+        </div>
+        <div id="limits">{% include "limits.html.jinja" %}</div>
+    </section>
+    <section id="ban-view" popover aria-label="Ban history">
+        <div class="bar spread"><h2>Ban history &amp; IP filter activity</h2>
+            <button class="close" popovertarget="ban-view" popovertargetaction="hide">Close</button>
+        </div>
+        <div id="ban-report" hx-get="{{ url_for('act:bt:index') }}?bans=1"
+             hx-trigger="every 5s [this.offsetWidth>0]">Loading ban history…</div>
+    </section>
+    <section id="peer-view" popover aria-label="Transfer details">
+        <div class="bar spread">
+            <h2>Transfer details</h2>
+            <button class="close" popovertarget="peer-view" popovertargetaction="hide">Close</button>
+        </div>
+        <div id="peer-report"><p class="note">Loading peers…</p></div>
+    </section>
+    <div id="transfer-rows" hx-get="{{ url_for('act:bt:index') }}?rows=1" hx-trigger="every 2s" hx-sync="this:drop">
+        {% include "rows.html.jinja" %}
+    </div>
+</main>
+{% endblock %}

@@ -1,0 +1,27 @@
+<p class="note" style="margin-top:.75rem">{{ guard.blocked }} IP filter events this session</p>
+<div class="panel">
+    <div class="entry bar spread">
+        <h2>Local bans · {{ guard.active|length }} active</h2>
+        <small>Last 100 decisions · server time</small>
+    </div>
+    {% for ban in guard.ledger.bans[-100:]|reverse %}
+    <div class="entry">
+        <div class="bar spread">
+            <strong>{{ ban.network }}</strong>
+            <span class="badge {{ 'warn' if ban.expires > now else '' }}">{{ ban.reason }}</span>
+        </div>
+        <div class="bar note">
+            <span dir="auto">{{ ban.client|e }}</span>
+            {% if ban.network.version == 6 %}<span>{{ ban.address }}</span>{% endif %}
+            <span>↑ {{ ban.uploaded|filesizeformat(true) }}</span>
+            <span>Reported {{ "%.1f"|format(ban.progress * 100) }}%</span>
+        </div>
+        <p class="note">{{ local_time(ban.started).strftime("%Y-%m-%d %H:%M") }} ·
+            {{ "Expires" if ban.expires > now else "Expired" }}
+            {{ local_time(ban.expires).strftime("%Y-%m-%d %H:%M") }}</p>
+        <small>{{ entries[ban.release].title if ban.release in entries else "Former transfer" }}</small>
+    </div>
+    {% else %}
+    <p class="entry note">No local bans recorded.</p>
+    {% endfor %}
+</div>

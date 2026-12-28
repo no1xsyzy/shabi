@@ -1,0 +1,15 @@
+[project]
+name = "shabi-provide-jellyfin"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
+description = "Jellyfin-compatible library and direct play server for Shabi releases"
+requires-python = ">=3.12"
+dependencies = ["shabi-core", "httpx>=0.27", "starlette>=1.0", "uvicorn>=0.30", "websockets>=15,<17"]
+
+[tool.uv.sources]
+shabi-core = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.8.0,<0.9.0"]
+build-backend = "uv_build"

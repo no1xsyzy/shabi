@@ -1,0 +1,22 @@
+<header>
+    <h1>运行管理</h1>
+    <span id="status" role="status">
+        {% if closing %}已退出{% else %}{{ actors | selectattr('state', 'eq', '运行中') | list | length }} 个 actor 运行中{% endif %}
+    </span>
+    <button id="exit" type="button" hx-post="?stop=all" hx-disabled-elt="this" hx-swap="none"
+            {% if closing %}disabled{% endif %}>退出运行时</button>
+</header>
+<div class="details">
+    <span>侦听地址 {{ address }}</span>
+    <span>已注册 Act {{ pages | join('、') }}</span>
+</div>
+<section id="actors" aria-label="顶层 actor">
+    {% for actor in actors %}
+    <article>
+        <div><strong>{{ actor.id }}</strong><code>{{ actor.cls }}</code></div>
+        <span class="badge{% if actor.state == '运行中' %} ok{% endif %}">{{ actor.state }}</span>
+        <button type="button" aria-label="停止 {{ actor.id }}" hx-post="?stop={{ loop.index0 }}"
+                hx-disabled-elt="this" hx-swap="none" {% if closing or actor.state != '运行中' %}disabled{% endif %}>停止</button>
+    </article>
+    {% endfor %}
+</section>

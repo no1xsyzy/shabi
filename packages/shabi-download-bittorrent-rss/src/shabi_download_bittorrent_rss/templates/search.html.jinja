@@ -1,0 +1,78 @@
+{% extends "act_base.html.jinja" %}
+{% block head %}
+<style>
+    .workspace.finder { width:min(100%,82rem); }
+    .finder .query { margin-top:1rem; display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:.6rem; }
+    .finder .query details { grid-column:1 / -1; }
+    .finder summary { cursor:pointer; color:var(--accent); font-weight:500; }
+    .finder summary:hover { text-decoration:underline; }
+    .finder .fields { margin-top:.65rem; gap:.65rem; }
+    .finder .compare { display:grid; gap:1rem; grid-template-columns:minmax(15rem,27%) minmax(0,1fr); align-items:start; }
+    .finder aside { position:sticky; top:.75rem; max-height:calc(100dvh - 2rem); overflow:auto; }
+    .finder .bar { gap:.45rem; }
+    .finder .heading { padding:.65rem .85rem; background:#f4f7fa; border-radius:var(--radius) var(--radius) 0 0; }
+    .finder .compact :is(button,.button,select,input) { min-height:2rem; padding:.32rem .6rem; font-size:.82rem; max-width:100%; }
+    .finder .compact .subject { display:flex; align-items:center; gap:.6rem; padding:.6rem .75rem; cursor:pointer; font-weight:500; border-top:1px solid var(--line); }
+    .finder .subject:has(input:checked) { background:#edf6ff; box-shadow:inset 3px 0 var(--accent); }
+    .finder .subject img { width:2.4rem; height:3.3rem; object-fit:cover; border-radius:.2rem; flex:none; }
+    .finder .subject input { width:1rem; min-height:1rem; margin:0; accent-color:var(--accent); flex:none; }
+    .finder .subject span { flex:1; overflow-wrap:anywhere; }
+    .finder .subject small { display:block; }
+    .finder .compact .entry { padding:.65rem .85rem; }
+    .finder .result { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.6rem; align-items:center; border-top:1px solid var(--line); }
+    .finder .result:hover { background:#f8fafc; }
+    .finder .result a { text-decoration:none; color:inherit; }
+    .finder a:hover { color:var(--accent); text-decoration:underline; }
+    .finder .result strong { font-size:.85rem; }
+    .finder .result small { display:block; margin-top:.25rem; }
+    .finder .result form { max-width:9rem; text-align:right; }
+    .finder .result small a { color:var(--accent); }
+    .finder .compact .tags { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.6rem; }
+    .finder .tags button { min-height:1.5rem; padding:.12rem .4rem; background:#f4f7fa; border:0; color:#445870; font-size:.76rem; }
+    .finder .result-tools { display:grid; gap:.5rem; grid-template-columns:repeat(3,minmax(0,1fr)) auto; align-items:end; }
+    .finder .result-tools label { font-size:.8rem; }
+    .finder .actions { margin-top:.6rem; }
+    .finder section.htmx-request { opacity:.6; }
+    .finder .compare > *, .finder section { min-width:0; }
+    @media(max-width:800px) {
+        .finder .compare { display:block; }
+        .finder aside { position:static; max-height:none; }
+        #matches { max-height:13rem; overflow:auto; }
+        .finder .result-tools { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+    @media(max-width:490px) {
+        .finder .query { grid-template-columns:minmax(0,1fr) auto; }
+        .finder .query > input { grid-column:1 / -1; }
+        .finder .result { gap:.4rem; }
+    }
+</style>
+{% endblock %}
+{% block body %}
+<main class="workspace finder" lang="en">
+    <h1>Search</h1>
+    <p class="note">Compare releases with Bangumi. Select a subject to attach it to new tasks and subscriptions.</p>
+    <form class="query" hx-get="{{ url_for('act:search:index') }}" hx-target="#comparison" hx-sync="this:replace" method="get">
+        <input type="search" aria-label="Search keywords" name="q" required maxlength="240" placeholder="Series title or keywords" value="{{ values.get('q','') }}">
+        <select name="site" aria-label="Source">
+            <option value="">All sources</option>
+            {% for key,label in sites.items() %}<option value="{{ key }}" {{ 'selected' if values.get('site')==key }}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="primary">Search</button>
+        <details {{ "open" if values.get("dates") or values.get("include") or values.get("lang") }}>
+            <summary>Filters</summary>
+            <div class="fields">
+                <label>Title contains <input name="include" maxlength="180" placeholder="e.g. 1080p" value="{{ values.get('include','') }}"></label>
+                <label>Release dates <input name="dates" maxlength="40" placeholder="2026Q1 or 2026-04-01.." value="{{ values.get('dates','') }}"></label>
+                <label>Subtitles
+                    <select name="lang">
+                    {% for code,label in [("","Any language"),("has:简","Includes simplified Chinese"),("has:繁","Includes traditional Chinese"),("简","Simplified Chinese only"),("繁","Traditional Chinese only"),("has:简繁","Simplified and traditional"),("has:日","Includes Japanese"),("has:ENG","Includes English"),("has:TH","Includes Thai")] %}
+                        <option value="{{ code }}" {{ "selected" if values.get("lang")==code }}>{{ label }}</option>
+                    {% endfor %}
+                    </select>
+                </label>
+            </div>
+        </details>
+    </form>
+    <div id="comparison">{% include "compare.html.jinja" %}</div>
+</main>
+{% endblock %}

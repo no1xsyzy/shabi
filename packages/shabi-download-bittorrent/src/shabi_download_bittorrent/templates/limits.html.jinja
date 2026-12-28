@@ -1,0 +1,16 @@
+<form class="panel entry" method="post" action="{{ url_for('act:bt:index') }}"
+      hx-post="{{ url_for('act:bt:index') }}" hx-target="#limits" hx-disabled-elt="find button">
+    <input type="hidden" name="token" value="{{ token }}">
+    <div class="fields">
+        <label>Share ratio limit (×)
+            <input name="ratio" type="number" min="0" step="any" value="{{ limits.ratio|float }}" required>
+        </label>
+        <label>Seeding time limit (days)
+            <input name="days" type="number" min="0" step="any" value="{{ limits.days|float }}" required>
+        </label>
+        <button class="primary">Save limits</button>
+    </div>
+    <p class="note" style="margin-top:.75rem">Seeding stops at the first limit. Set either limit to zero to stop after download.</p>
+    {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+    <p role="status" class="good">{{ message }}</p>
+</form>

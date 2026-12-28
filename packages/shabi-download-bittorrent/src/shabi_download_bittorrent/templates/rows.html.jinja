@@ -1,0 +1,55 @@
+{% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+{% set icons = {
+    "Metadata":"M3 1.5h7l3 3V14H3z M6 7h4M6 10h4",
+    "Downloading":"M8 1v10m-4-4 4 4 4-4M2 13v1h12v-1",
+    "Seeding":"M8 13V2M4 6l4-4 4 4M2 13v1h12v-1",
+    "Completed":"M2 8l4 4 8-9",
+    "Paused":"M5 3v10M11 3v10"
+} %}
+<div class="summary-line">
+    <strong>Transfers · {{ entries|length }}</strong>
+    <span>{{ active }} active</span>
+    <span>{{ stopped }} stopped</span>
+    <span class="total-rate">↓ {{ down|filesizeformat(true) }}/s &nbsp; ↑ {{ up|filesizeformat(true) }}/s</span>
+    <span class="rule-state">BTN · {{ "Loaded" if protection == "Active" else protection }} · {{ guard.active|length }} banned</span>
+</div>
+<div class="metrics headings">
+    <span>Progress</span><span>Ratio</span><span>Seeded</span><span>Uploaded</span>
+    <span>↓ Down</span><span>↑ Up</span><span title="Connected (transferring)">Peers</span>
+</div>
+{% for id, row in rows %}
+<article class="transfer {{ 'stopped' if row.stopped or row.paused else 'online' if row.active else 'idle' }}">
+    <div class="identity">
+        {% set phase = row.phase %}
+        <span class="state {{ phase|lower if phase in icons else 'failed' if 'error' in phase|lower or 'retry' in phase|lower else '' }}" title="{{ phase }}">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="{{ icons.get(phase,'M8 2a6 6 0 1 0 .01 0M8 5v3l2 2') }}"/>
+            </svg>
+            <span>{{ phase }}</span>
+        </span>
+        <h2><button class="transfer-name" title="{{ row.title }}" popovertarget="peer-view"
+                    hx-get="{{ url_for('act:bt:index') }}?peers={{ id }}" hx-sync="#peer-report:replace"
+                    hx-indicator="#peer-report" hx-target="#peer-report">{{ row.title }}</button></h2>
+        {% if not row.stopped %}
+        <form method="post" action="{{ url_for('act:bt:index') }}" hx-post="{{ url_for('act:bt:index') }}" hx-target="#transfer-rows" hx-sync="#transfer-rows:replace">
+            <input type="hidden" name="token" value="{{ token }}">
+            <input type="hidden" name="id" value="{{ id }}">
+            <button class="toggle" name="action" value="{{ 'resume' if row.paused else 'pause' }}">{{ 'Resume' if row.paused else 'Pause' }}</button>
+        </form>
+        {% endif %}
+    </div>
+    <div class="metrics">
+        <span class="completion"><progress value="{{ row.progress }}" max="1" aria-label="Download progress"></progress>{{ "%.1f"|format(row.progress * 100) }}%</span>
+        <span {% if row.complete and row.ratio >= limits.ratio %}class="limited" title="Share ratio limit" {% endif %}>{{ "%.2f"|format(row.ratio) }}×</span>
+        <span {% if row.complete and row.seconds >= limits.days * 86400 %}class="limited"{% endif %} title="{{ row.seconds }} seconds">{{ row.seconds // 86400 }}d {{ "%02d:%02d"|format(row.seconds // 3600 % 24, row.seconds // 60 % 60) }}</span>
+        <span>{{ row.uploaded|filesizeformat(true) }}</span>
+        <span>{{ row.rate|filesizeformat(true) ~ "/s" if row.rate else "—" }}</span>
+        <span class="{{ 'sending' if row.upload_rate else '' }}">{{ row.upload_rate|filesizeformat(true) ~ "/s" if row.upload_rate else "—" }}</span>
+        <button class="peer-link" title="{{ row.peers }} connected, {{ row.transferring }} transferring" popovertarget="peer-view" hx-get="{{ url_for('act:bt:index') }}?peers={{ id }}"
+                hx-sync="#peer-report:replace" hx-indicator="#peer-report"
+                hx-target="#peer-report">{{ row.peers }}({{ row.transferring }})</button>
+    </div>
+</article>
+{% else %}
+<p class="entry note">No transfers yet. Choose New task or add a subscription to begin.</p>
+{% endfor %}

@@ -1,0 +1,72 @@
+{% macro remove(scope,id,ids,label,title,signature=None) %}
+<form method="post" hx-post="{{ url_for('act:library:index') }}" hx-target="#results" hx-include="#library-filter"
+      hx-sync="#library-filter:replace" hx-disabled-elt="find button"
+      hx-confirm="{{ label }} permanently ({{ ids|length }} release{{ 's' if ids|length != 1 else '' }})? This stops the selected tasks and removes their files, including partial downloads. Shared files and subscriptions are kept.&#10;&#10;{{ title }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="id" value="{{ id }}">
+    <input type="hidden" name="scope" value="{{ scope }}">
+    <input type="hidden" name="selection" value="{{ signature or fingerprint(ids) }}">
+    <button type="submit">{{ label }}{% if ids|length > 1 %} ({{ ids|length }}){% endif %}</button>
+</form>
+{% endmacro %}
+{% if message %}<p role="status" class="ready">{{ message }}</p>{% endif %}
+{% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+<div class="space">
+    <div>Media on disk <strong>{{ space.media|filesizeformat(true) }}</strong></div>
+    <div>Free on disk <strong>{{ space.free|filesizeformat(true) }}</strong> of {{ space.total|filesizeformat(true) }}</div>
+</div>
+<div class="summary">{{ groups|length }} release group{{ '' if groups|length == 1 else 's' }} · {{ count }} edition{{ '' if count == 1 else 's' }}</div>
+{% for items in groups %}
+{% set group_ids = choices["group",items[0].group.id] %}
+{% set group_signature = fingerprint(group_ids) %}
+<section>
+    <header data-menu tabindex="0" aria-haspopup="true">
+        <h2>{{ items[0].group.title }}</h2>
+        <small>
+            {% if items[0].group.id in available|default([]) %}
+            <a href="{{ url_for('act:library:playlist', ident=items[0].group.id) }}" title="Download the group playlist or copy this link into mpv" download>▶ Play group (M3U)</a> ·
+            {% endif %}
+            {% if items[0].group.external_ids.get("bgm") %}
+            <a href="https://bgm.tv/subject/{{ items[0].group.external_ids.bgm }}" target="_blank" rel="noreferrer">Bangumi</a> ·
+            {% endif %}{{ items|length }} releases
+        </small>
+        <div class="context-menu" popover="manual">
+            {{ remove("group",items[0].group.id,group_ids,"Delete entire group",items[0].group.title,group_signature) }}
+        </div>
+    </header>
+    {% for item in items %}
+    <div class="row" data-menu tabindex="0" aria-haspopup="true">
+        <div>
+            {% if item.episode %}
+            <strong>{{ item.episode.kind }} {{ "%02g"|format(item.episode.number) }}
+                {% if item.episode.revision > 1 %}v{{ item.episode.revision }}{% endif %}
+                {{ item.episode.title }}</strong>
+            {% if item.external_ids.get("bgm") %}
+                <a href="https://bgm.tv/ep/{{ item.external_ids.bgm }}" target="_blank" rel="noreferrer">Episode</a>
+            {% elif item.group.external_ids.get("bgm") %}<small>Unmatched</small>{% endif %}
+            {% if item.id in duplicates %}<span class="badge info">Same episode</span>{% endif %}
+            <br><small>{{ item.title }}</small>
+            {% else %}{{ item.title }}{% endif %}
+        </div>
+        {% if item.media %}
+        <span class="ready">Available</span>
+        {% else %}
+        <span class="state">
+            <progress value="{{ item.progress }}" max="1" aria-label="Download progress"></progress>
+            {{ "%.0f"|format(item.progress * 100) }}%
+        </span>
+        {% endif %}
+        <div class="context-menu" popover="manual">
+            {% set episode = choices.get(("episode",item.group.id,episode_key(item)),[]) %}
+            {{ remove("edition",item.id,[item.id],"Delete this version" if episode|length>1 else "Delete episode" if item.episode else "Delete release",item.title) }}
+            {% if episode|length > 1 %}
+            {{ remove("episode",item.id,episode,"Delete all versions of this episode",item.group.title ~ " · " ~ item.episode.kind ~ " " ~ item.episode.number) }}
+            {% endif %}
+            {{ remove("group",item.group.id,group_ids,"Delete entire group",item.group.title,group_signature) }}
+        </div>
+    </div>
+    {% endfor %}
+</section>
+{% else %}
+<p>{{ "No matching releases." if query or status else "The library is empty. New releases will appear here automatically." }}</p>
+{% endfor %}

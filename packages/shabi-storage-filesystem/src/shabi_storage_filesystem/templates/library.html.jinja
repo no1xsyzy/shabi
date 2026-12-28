@@ -1,0 +1,66 @@
+{% extends "act_base.html.jinja" %}
+{% block head %}
+<style>
+    {% include "library.css.jinja" %}
+    section { border: 1px solid var(--line); border-radius: .6rem; margin-top: 1rem; overflow: hidden; }
+    header, .row { padding: .8rem 1rem; justify-content: space-between; overflow-wrap: anywhere; }
+    header { background: #f4f7fa; }
+    .row { border-top: 1px solid var(--line); }
+    small, .summary { color: #586576; font-variant-numeric: tabular-nums; }
+    .ready { color: #067653; font-weight: 600; }
+    .space { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: 1.5rem;
+        justify-content: space-between; font-variant-numeric: tabular-nums; }
+    .space strong { margin-left: .3rem; }
+    .space progress { width: 100%; height: .75rem; }
+    .state { white-space: nowrap; }
+    progress { width: clamp(3rem, 13vw, 8rem); accent-color: var(--accent); vertical-align: middle; }
+    [data-menu]:hover { background:#f4f8fc; }
+    [data-menu]:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .context-menu { position:fixed; inset:auto; margin:0; padding:.3rem; min-width:12rem;
+        max-width:calc(100vw - 16px); color:var(--ink); background:var(--surface);
+        border:1px solid var(--line); border-radius:.55rem; box-shadow:0 5px 20px #142c4824; }
+    .context-menu form { margin:0; }
+    .context-menu button { border:0; background:none; color:#a02c28; text-align:left; width:100%; font-size:.9rem; }
+    .context-menu button:is(:hover,:focus-visible) { background:#fff0ef; }
+    .error { color:#ad2424; }
+</style>
+{% endblock %}
+{% block body %}
+<main lang="en">
+    <h1>Releases</h1>
+    <small>Right-click a group or release for actions.</small>
+    <form id="library-filter" method="get" hx-get="{{ url_for('act:library:index') }}" hx-target="#results"
+          hx-trigger="submit, input changed delay:300ms from:input[type=search], change from:select, every 10s [!document.querySelector('.context-menu:popover-open')]"
+          hx-sync="this:replace">
+        <input type="search" name="q" aria-label="Search releases" value="{{ query }}"
+               placeholder="Search by group or edition">
+        <select name="status" aria-label="Availability">
+            <option value="">All releases</option>
+            <option value="pending" {% if status == 'pending' %}selected{% endif %}>In progress</option>
+            <option value="ready" {% if status == 'ready' %}selected{% endif %}>Available</option>
+        </select>
+        <button>Refresh</button>
+    </form>
+    <div id="results">{% include "editions.html.jinja" %}</div>
+</main>
+<script>
+    const openMenu = () => document.querySelector('.context-menu:popover-open');
+    document.addEventListener('contextmenu', event => {
+        const active = openMenu();
+        if (active) { active.hidePopover(); return; }
+        if (event.target.closest('a')) return;
+        const row = event.target.closest('[data-menu]');
+        if (!row) return;
+        event.preventDefault();
+        const menu = row.querySelector('.context-menu');
+        menu.showPopover();
+        menu.style.left = Math.max(8, Math.min(event.clientX, innerWidth - menu.offsetWidth - 8)) + 'px';
+        menu.style.top = Math.max(8, Math.min(event.clientY, innerHeight - menu.offsetHeight - 8)) + 'px';
+        menu.querySelector('button').focus({preventScroll:true});
+    });
+    document.addEventListener('click', () => openMenu()?.hidePopover());
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') openMenu()?.hidePopover(); });
+    window.addEventListener('scroll', () => openMenu()?.hidePopover());
+    window.addEventListener('blur', () => openMenu()?.hidePopover());
+</script>
+{% endblock %}

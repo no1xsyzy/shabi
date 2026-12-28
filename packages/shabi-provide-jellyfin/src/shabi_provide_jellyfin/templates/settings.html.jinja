@@ -1,0 +1,44 @@
+{% extends "act_base.html.jinja" %}
+{% block head %}
+<style>
+main { max-width:54rem; margin:auto; padding:1.6rem 1.2rem; }
+h1 { font-size:1.55rem; margin:0; } h2 { font-size:1rem; margin:1.6rem 0 .65rem; }
+p, small { color:var(--muted,#576579); }
+section { border:1px solid var(--line); border-radius:.6rem; overflow:hidden; }
+.row, form { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; }
+.row { justify-content:space-between; padding:.8rem 1rem; overflow-wrap:anywhere; }
+.row + .row { border-top:1px solid var(--line); }
+button, input { font:inherit; padding:.4rem .7rem; border-radius:.45rem; background:var(--surface); color:var(--ink); border:1px solid var(--line); }
+input { min-width:0; width:14rem; max-width:100%; } button { cursor:pointer; }
+.primary { background:var(--accent); color:white; }
+code { user-select:all; } [role=status] { color:#067653; }
+</style>
+{% endblock %}
+{% block body %}
+<main lang="en">
+<h1>Jellyfin</h1>
+<p>In Infuse, add a Jellyfin server. Enter the address below and set the port to {{ port }} with HTTPS off.</p>
+{% if message %}<p role="status">{{ message }}</p>{% endif %}
+<section>
+{% for address in hosts|reverse %}
+<div class="row"><strong>{{ "This computer" if address == "127.0.0.1" else "Local network" }}</strong><code>{{ address }}:{{ port }}</code></div>
+{% endfor %}
+{% if lan and hosts|length == 1 %}<div class="row">LAN address {{ lan.ip }} unavailable. Check lan_interface under [actors.jellyfin] in celeb.override.toml and restart.</div>{% endif %}
+<div class="row"><span>Username</span><code>{{ username }}</code></div>
+<div class="row"><span>Password</span><strong>{{ "Required" if protected else "Leave blank" }}</strong></div>
+</section>
+<h2>Access</h2>
+<p>{% if lan %}Clients on {{ lan.network }} and this computer share one viewing history.{% else %}Only this computer can connect.{% endif %} Use a unique password on this trusted HTTP network. Changing it signs out all devices.</p>
+<section><div class="row">
+<form method="post"><input type="hidden" name="token" value="{{ token }}"><input type="password" name="password" aria-label="New password" placeholder="New password" autocomplete="new-password" required maxlength="256"><button class="primary" name="action" value="password">Save password</button></form>
+{% if protected %}<form method="post" hx-post="{{ url_for('act:jellyfin:index') }}" hx-select="main" hx-target="main" hx-swap="outerHTML" hx-confirm="Allow clients on the configured network to sign in without a password?"><input type="hidden" name="token" value="{{ token }}"><button name="action" value="clear">Remove password</button></form>{% endif %}
+</div></section>
+<h2>Signed-in devices · {{ devices|length }}</h2>
+<section>
+{% for device in devices %}
+<div class="row"><div><strong>{{ device.DeviceName }}</strong> · {{ device.Client }}<br><small>Signed in {{ device.LastActivityDate[:19]|replace('T',' ') }} UTC</small></div>
+<form method="post"><input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="device" value="{{ device.Id }}"><button name="action" value="revoke">Sign out</button></form></div>
+{% else %}<div class="row"><small>No devices signed in.</small></div>{% endfor %}
+</section>
+</main>
+{% endblock %}
